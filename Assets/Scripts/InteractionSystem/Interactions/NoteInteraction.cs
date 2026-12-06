@@ -11,6 +11,12 @@ public class NoteInteraction : MonoBehaviour, IInteractable
     [Header("Note UI")]
     [SerializeField] private NoteUI noteUI;
 
+    public void SetNote(string title, string content)
+    {
+        noteTitle = title;
+        noteContent = content;
+    }
+
     public string GetPrompt()
     {
         return "Baca Catatan [E]";

@@ -35,6 +35,16 @@ public class KeypadUI : MonoBehaviour
 
     public bool IsOpen { get; private set; }
 
+    public void SetCorrectPassword(string password)
+    {
+        if (string.IsNullOrEmpty(password))
+        {
+            return;
+        }
+
+        correctPassword = password;
+    }
+
     private void Start()
     {
         for (int i = 0; i < digitButtons.Length; i++)
