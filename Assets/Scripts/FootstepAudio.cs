@@ -10,15 +10,29 @@ public class FootstepAudio : MonoBehaviour
     [Header("Timing")]
     [SerializeField] private float walkInterval = 0.5f;
     [SerializeField] private float sprintInterval = 0.32f;
+    [SerializeField, Min(0f)] private float minMoveSpeed = 0.1f;
 
     [Header("Sound")]
     [SerializeField, Range(0f, 1f)] private float walkVolume = 0.22f;
     [SerializeField, Range(0f, 1f)] private float sprintVolume = 0.32f;
-    [SerializeField] private Vector2 pitchRange = new Vector2(0.92f, 1.08f);
+    [SerializeField] private Vector2 pitchRange = new Vector2(0.95f, 1.05f);
+
+    [Header("Gema / Echo")]
+    [SerializeField] private bool useEcho = true;
+    [SerializeField, Range(0f, 1f)] private float echoWet = 0.42f;
+    [SerializeField, Range(0.05f, 0.4f)] private float echoDelay = 0.11f;
+    [SerializeField, Range(0f, 0.95f)] private float echoDecay = 0.35f;
+
+    [Header("Gema / Reverb")]
+    [SerializeField] private bool useReverb = true;
+    [SerializeField, Range(0f, 1f)] private float reverbWet = 0.5f;
+    [SerializeField, Range(0.3f, 3f)] private float reverbDecay = 1.2f;
 
     private AudioSource audioSource;
-    private AudioClip[] generatedClips;
+    private AudioEchoFilter echoFilter;
+    private AudioReverbFilter reverbFilter;
     private float stepTimer;
+    private bool wasMoving;
 
     private void Awake()
     {
@@ -36,22 +50,75 @@ public class FootstepAudio : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
 
-        if (footstepClips == null || footstepClips.Length == 0)
+        ConfigureEcho();
+        ConfigureReverb();
+    }
+
+    private void ConfigureEcho()
+    {
+        echoFilter = GetComponent<AudioEchoFilter>();
+
+        if (echoFilter == null)
         {
-            generatedClips = new AudioClip[]
-            {
-                CreateFootstepClip("Footstep_A", 17),
-                CreateFootstepClip("Footstep_B", 43),
-                CreateFootstepClip("Footstep_C", 91)
-            };
+            echoFilter = gameObject.AddComponent<AudioEchoFilter>();
         }
+
+        echoFilter.enabled = useEcho;
+        echoFilter.delay = echoDelay * 1000f;
+        echoFilter.decayRatio = echoDecay;
+        echoFilter.dryMix = 1f;
+        echoFilter.wetMix = useEcho ? echoWet : 0f;
+    }
+
+    private void ConfigureReverb()
+    {
+        reverbFilter = GetComponent<AudioReverbFilter>();
+
+        if (reverbFilter == null)
+        {
+            reverbFilter = gameObject.AddComponent<AudioReverbFilter>();
+        }
+
+        reverbFilter.enabled = useReverb;
+        reverbFilter.reverbPreset = AudioReverbPreset.User;
+        reverbFilter.dryLevel = 0;
+        reverbFilter.room = -1000;
+        reverbFilter.roomHF = -400;
+        reverbFilter.roomLF = 0;
+        reverbFilter.decayTime = reverbDecay;
+        reverbFilter.decayHFRatio = 0.7f;
+        reverbFilter.reflectionsLevel = -600;
+        reverbFilter.reflectionsDelay = 0.02f;
+        reverbFilter.reverbDelay = 0.03f;
+        reverbFilter.diffusion = 100f;
+        reverbFilter.density = 100f;
+        reverbFilter.hfReference = 5000f;
+        reverbFilter.lfReference = 250f;
+        reverbFilter.reverbLevel = Mathf.RoundToInt(Mathf.Lerp(-1600f, 0f, useReverb ? reverbWet : 0f));
     }
 
     private void Update()
     {
-        if (player == null || !player.isActiveAndEnabled || !player.IsMoving || !player.IsGrounded)
+        if (player == null || !player.isActiveAndEnabled)
         {
             stepTimer = 0f;
+            wasMoving = false;
+            return;
+        }
+
+        bool moving = player.IsMoving && player.IsGrounded && player.PlanarSpeed > minMoveSpeed;
+
+        if (!moving)
+        {
+            wasMoving = false;
+            stepTimer = player.IsSprinting ? sprintInterval : walkInterval;
+            return;
+        }
+
+        if (!wasMoving)
+        {
+            wasMoving = true;
+            stepTimer = player.IsSprinting ? sprintInterval : walkInterval;
             return;
         }
 
@@ -81,38 +148,28 @@ public class FootstepAudio : MonoBehaviour
 
     private AudioClip PickClip()
     {
-        if (generatedClips != null && generatedClips.Length > 0)
+        if (footstepClips == null || footstepClips.Length == 0)
         {
-            return generatedClips[Random.Range(0, generatedClips.Length)];
+            return null;
         }
 
-        if (footstepClips != null && footstepClips.Length > 0)
+        if (footstepClips.Length == 1)
         {
-            return footstepClips[Random.Range(0, footstepClips.Length)];
+            return footstepClips[0];
+        }
+
+        int startIndex = Random.Range(0, footstepClips.Length);
+
+        for (int i = 0; i < footstepClips.Length; i++)
+        {
+            AudioClip clip = footstepClips[(startIndex + i) % footstepClips.Length];
+
+            if (clip != null)
+            {
+                return clip;
+            }
         }
 
         return null;
-    }
-
-    private static AudioClip CreateFootstepClip(string clipName, int seed)
-    {
-        const int sampleRate = 44100;
-        const float duration = 0.18f;
-        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
-        float[] samples = new float[sampleCount];
-        System.Random random = new System.Random(seed);
-
-        for (int i = 0; i < sampleCount; i++)
-        {
-            float t = (float)i / sampleRate;
-            float envelope = Mathf.Exp(-t * 26f);
-            float thump = Mathf.Sin(2f * Mathf.PI * 72f * t) * Mathf.Exp(-t * 16f);
-            float noise = ((float)random.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 45f);
-            samples[i] = Mathf.Clamp((thump * 0.65f + noise * 0.35f) * envelope, -1f, 1f);
-        }
-
-        AudioClip clip = AudioClip.Create(clipName, sampleCount, 1, sampleRate, false);
-        clip.SetData(samples, 0);
-        return clip;
     }
 }

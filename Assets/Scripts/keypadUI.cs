@@ -30,6 +30,11 @@ public class KeypadUI : MonoBehaviour
     [SerializeField] private Button resetButton;
     [SerializeField] private Button enterButton;
 
+    [Header("Keypad Audio")]
+    [SerializeField] private AudioSource keypadAudioSource;
+    [SerializeField] private AudioClip keypadButtonClip;
+    [SerializeField, Range(0f, 1f)] private float keypadButtonVolume = 1f;
+
     private string enteredPassword = "";
     private Coroutine statusCoroutine;
 
@@ -53,15 +58,29 @@ public class KeypadUI : MonoBehaviour
 
             digitButtons[i].onClick.AddListener(() =>
             {
+                PlayButtonSound();
                 AddDigit(digit);
             });
         }
 
-        resetButton.onClick.AddListener(ResetPassword);
-        enterButton.onClick.AddListener(CheckPassword);
+        resetButton.onClick.AddListener(() =>
+        {
+            PlayButtonSound();
+            ResetPassword();
+        });
+
+        enterButton.onClick.AddListener(() =>
+        {
+            PlayButtonSound();
+            CheckPassword();
+        });
 
         keypadPanel.SetActive(false);
         statusText.gameObject.SetActive(false);
+
+        statusText.fontSize = 26f;
+        statusText.raycastTarget = false;
+        statusText.rectTransform.sizeDelta = new Vector2(400f, 44f);
 
         IsOpen = false;
     }
@@ -81,12 +100,6 @@ public class KeypadUI : MonoBehaviour
       
         enteredPassword = "";
         UpdatePasswordDisplay();
-
-        if (statusCoroutine != null)
-        {
-            StopCoroutine(statusCoroutine);
-            statusCoroutine = null;
-        }
 
         statusText.gameObject.SetActive(false);
 
@@ -128,12 +141,6 @@ public class KeypadUI : MonoBehaviour
         enteredPassword = "";
         UpdatePasswordDisplay();
 
-        if (statusCoroutine != null)
-        {
-            StopCoroutine(statusCoroutine);
-            statusCoroutine = null;
-        }
-
         statusText.gameObject.SetActive(false);
     }
 
@@ -174,9 +181,20 @@ public class KeypadUI : MonoBehaviour
         }
 
         statusText.text = message;
+        statusText.fontSize = 26f;
         statusText.gameObject.SetActive(true);
 
         statusCoroutine = StartCoroutine(HideStatusAfterDelay());
+    }
+
+    private void PlayButtonSound()
+    {
+        if (keypadAudioSource == null || keypadButtonClip == null)
+        {
+            return;
+        }
+
+        keypadAudioSource.PlayOneShot(keypadButtonClip, keypadButtonVolume);
     }
 
     private IEnumerator HideStatusAfterDelay()

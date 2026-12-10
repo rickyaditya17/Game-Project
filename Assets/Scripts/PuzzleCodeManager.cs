@@ -61,8 +61,6 @@ public class PuzzleCodeManager : MonoBehaviour
             int digitIndex = i + 1;
             notes[i].SetNote($"Catatan {digitIndex}", $"Digit {digitIndex}: {CurrentCode[i]}");
         }
-
-        Debug.Log($"PuzzleCodeManager: kode keypad yang digenerate = {CurrentCode}");
     }
 
     private static int ExtractNoteIndex(string objectName)

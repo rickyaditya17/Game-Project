@@ -26,6 +26,9 @@ public class PlayerController : MonoBehaviour
     public bool IsMoving { get; private set; }
     public bool IsSprinting { get; private set; }
     public bool IsGrounded => characterController != null && characterController.isGrounded;
+    public float PlanarSpeed => characterController != null
+        ? new Vector2(characterController.velocity.x, characterController.velocity.z).magnitude
+        : 0f;
     public float MaxStamina => maxStamina;
     public float CurrentStamina => currentStamina;
     public float Stamina01 => maxStamina <= 0f ? 0f : currentStamina / maxStamina;

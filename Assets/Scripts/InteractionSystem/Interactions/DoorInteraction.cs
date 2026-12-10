@@ -48,24 +48,24 @@ public class Door : MonoBehaviour, IInteractable
             {
                 inventory.UseKey();
 
-                Debug.Log("Kunci berhasil digunakan!");
+                ScreenMessageUI.Show("Kunci berhasil digunakan!");
                 return;
             }
 
-            Debug.Log("Pintu masih terkunci! Kamu membutuhkan kunci.");
+            ScreenMessageUI.Show("Pintu masih terkunci! Kamu membutuhkan kunci.");
             return;
         }
 
         // Periksa password
         if (!inventory.PasswordCorrect)
         {
-            Debug.Log("Pintu masih memerlukan password!");
+            ScreenMessageUI.Show("Pintu masih memerlukan password!");
             return;
         }
 
         // Jika kedua persyaratan terpenuhi
         isOpen = true;
 
-        Debug.Log("Pintu berhasil dibuka!");
+        ScreenMessageUI.Show("Pintu berhasil dibuka!");
     }
 }   

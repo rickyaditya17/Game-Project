@@ -7,6 +7,10 @@ public class PlayerInventory : MonoBehaviour
     [SerializeField] private Vector3 keyPosition;
     [SerializeField] private Vector3 keyRotation;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip keyPickUpClip;
+    [SerializeField, Range(0f, 1f)] private float keyPickUpVolume = 1f;
+
     private Transform heldKey;
 
     public bool HasKey { get; private set; }
@@ -43,7 +47,12 @@ public class PlayerInventory : MonoBehaviour
 
         HasKey = true;
 
-        Debug.Log("Key Picked Up!");
+        if (keyPickUpClip != null)
+        {
+            AudioSource.PlayClipAtPoint(keyPickUpClip, transform.position, keyPickUpVolume);
+        }
+
+        ScreenMessageUI.Show("Key Picked Up!");
 
         return true;
     }
@@ -59,7 +68,7 @@ public class PlayerInventory : MonoBehaviour
         HasKey = false;
         HasUsedKey = true;
 
-        Debug.Log("Key Used!");
+        ScreenMessageUI.Show("Key Used!");
     }
 
     public void SetPasswordCorrect()
