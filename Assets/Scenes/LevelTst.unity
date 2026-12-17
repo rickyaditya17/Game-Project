@@ -6556,7 +6556,7 @@ MonoBehaviour:
   enterButton: {fileID: 1006047836}
   keypadAudioSource: {fileID: 1352526391}
   keypadButtonClip: {fileID: 8300000, guid: c026bc14bd3c6e94997f6a62955bfe07, type: 3}
-  keypadButtonVolume: 1
+  keypadButtonVolume: 0.171
 --- !u!4 &1352526390
 Transform:
   m_ObjectHideFlags: 0

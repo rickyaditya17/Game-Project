@@ -37,6 +37,7 @@ public class KeypadUI : MonoBehaviour
 
     private string enteredPassword = "";
     private Coroutine statusCoroutine;
+    private AudioClip trimmedButtonClip;
 
     public bool IsOpen { get; private set; }
 
@@ -48,6 +49,20 @@ public class KeypadUI : MonoBehaviour
         }
 
         correctPassword = password;
+    }
+
+    private void Awake()
+    {
+        PrepareButtonSoundClip();
+    }
+
+    private void OnDestroy()
+    {
+        if (trimmedButtonClip != null)
+        {
+            Destroy(trimmedButtonClip);
+            trimmedButtonClip = null;
+        }
     }
 
     private void Start()
@@ -194,7 +209,103 @@ public class KeypadUI : MonoBehaviour
             return;
         }
 
-        keypadAudioSource.PlayOneShot(keypadButtonClip, keypadButtonVolume);
+        AudioClip clipToPlay = trimmedButtonClip != null ? trimmedButtonClip : keypadButtonClip;
+        keypadAudioSource.PlayOneShot(clipToPlay, keypadButtonVolume);
+    }
+
+    /// <summary>
+    /// Memotong hening di awal/akhir keypadButtonClip agar suara langsung terdengar saat tombol diklik.
+    /// </summary>
+    private void PrepareButtonSoundClip()
+    {
+        trimmedButtonClip = null;
+
+        if (keypadButtonClip == null)
+        {
+            return;
+        }
+
+        int channels = keypadButtonClip.channels;
+        int frequency = keypadButtonClip.frequency;
+        int totalSamples = keypadButtonClip.samples;
+
+        if (totalSamples <= 0)
+        {
+            return;
+        }
+
+        float[] data = new float[totalSamples * channels];
+
+        if (!keypadButtonClip.GetData(data, 0))
+        {
+            return;
+        }
+
+        const float silenceThreshold = 0.002f;
+        int firstLoudSample = -1;
+        int lastLoudSample = -1;
+
+        for (int frame = 0; frame < totalSamples; frame++)
+        {
+            bool loud = false;
+
+            for (int c = 0; c < channels; c++)
+            {
+                if (Mathf.Abs(data[frame * channels + c]) > silenceThreshold)
+                {
+                    loud = true;
+                    break;
+                }
+            }
+
+            if (!loud)
+            {
+                continue;
+            }
+
+            if (firstLoudSample < 0)
+            {
+                firstLoudSample = frame;
+            }
+
+            lastLoudSample = frame;
+        }
+
+        if (firstLoudSample < 0)
+        {
+            return;
+        }
+
+        int paddingSamples = Mathf.RoundToInt(0.005f * frequency);
+        firstLoudSample = Mathf.Max(0, firstLoudSample - paddingSamples);
+        lastLoudSample = Mathf.Min(totalSamples - 1, lastLoudSample + paddingSamples);
+
+        int lengthSamples = lastLoudSample - firstLoudSample + 1;
+
+        if (lengthSamples >= totalSamples)
+        {
+            return;
+        }
+
+        float[] trimmedData = new float[lengthSamples * channels];
+        System.Array.Copy(data, firstLoudSample * channels, trimmedData, 0, trimmedData.Length);
+
+        int fadeSamples = Mathf.Min(paddingSamples, lengthSamples / 2);
+
+        for (int i = 0; i < fadeSamples; i++)
+        {
+            float gain = i / (float)fadeSamples;
+
+            for (int c = 0; c < channels; c++)
+            {
+                trimmedData[i * channels + c] *= gain;
+                trimmedData[(lengthSamples - 1 - i) * channels + c] *= gain;
+            }
+        }
+
+        AudioClip clip = AudioClip.Create("KeypadButton", lengthSamples, channels, frequency, false);
+        clip.SetData(trimmedData, 0);
+        trimmedButtonClip = clip;
     }
 
     private IEnumerator HideStatusAfterDelay()
