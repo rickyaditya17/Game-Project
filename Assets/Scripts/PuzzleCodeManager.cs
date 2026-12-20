@@ -25,6 +25,13 @@ public class PuzzleCodeManager : MonoBehaviour
                 ExtractNoteIndex(a.gameObject.name).CompareTo(ExtractNoteIndex(b.gameObject.name)));
         }
 
+        if (GameSessionProgress.HasProgress && !string.IsNullOrEmpty(GameSessionProgress.PuzzleCode))
+        {
+            CurrentCode = GameSessionProgress.PuzzleCode;
+            ApplyCodeToScene();
+            return;
+        }
+
         GenerateCode();
     }
 
@@ -38,7 +45,11 @@ public class PuzzleCodeManager : MonoBehaviour
         }
 
         CurrentCode = new string(digits);
+        ApplyCodeToScene();
+    }
 
+    private void ApplyCodeToScene()
+    {
         if (keypad != null)
         {
             keypad.SetCorrectPassword(CurrentCode);
@@ -49,7 +60,7 @@ public class PuzzleCodeManager : MonoBehaviour
             return;
         }
 
-        int noteCount = Mathf.Min(notes.Length, codeLength);
+        int noteCount = Mathf.Min(notes.Length, CurrentCode.Length);
 
         for (int i = 0; i < noteCount; i++)
         {

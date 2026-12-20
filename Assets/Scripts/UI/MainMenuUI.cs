@@ -17,7 +17,7 @@ public class MainMenuUI : MonoBehaviour
     [SerializeField] private ScreenFader screenFader;
 
     [Header("Scene Transition")]
-    [SerializeField] private string gameplaySceneName = "LevelTst";
+    [SerializeField] private string gameplaySceneName = "MainScene";
     [SerializeField] private float fadeOutDuration = 0.8f;
     [SerializeField] private float gameplayFadeInDuration = 1.0f;
     [SerializeField] private float menuFadeInDuration = 0.6f;
@@ -31,12 +31,32 @@ public class MainMenuUI : MonoBehaviour
         SetCursorForMenu();
         WireButtons();
 
-        if (screenFader != null)
+        ScreenFader activeFader = ResolveScreenFader();
+
+        if (activeFader != null)
         {
             // Open the menu from black so the transition matches entering gameplay.
-            screenFader.SetOpaque();
-            screenFader.FadeIn(menuFadeInDuration);
+            activeFader.SetOpaque();
+            activeFader.FadeIn(menuFadeInDuration);
         }
+    }
+
+    /// <summary>
+    /// When returning from gameplay the persistent ScreenFader survives the scene load and
+    /// the scene copy is destroyed, so the serialized reference can point to a dead/queued
+    /// object. Always prefer the persistent instance so the menu fades in from black.
+    /// </summary>
+    private ScreenFader ResolveScreenFader()
+    {
+        // The persistent ScreenFader from the previous scene always wins. The scene
+        // copy in MainMenu is queued for destruction during Awake, and a deferred
+        // Destroy() still reports non-null until the end of the frame.
+        if (ScreenFader.Instance != null)
+        {
+            return ScreenFader.Instance;
+        }
+
+        return screenFader;
     }
 
     /// <summary>Used by the scene builder to wire the generated hierarchy.</summary>
@@ -97,9 +117,11 @@ public class MainMenuUI : MonoBehaviour
         transitioning = true;
         SetMenuButtonsInteractable(false);
 
-        if (screenFader != null)
+        ScreenFader activeFader = ResolveScreenFader();
+
+        if (activeFader != null)
         {
-            screenFader.FadeOut(fadeOutDuration, EnterGameplay);
+            activeFader.FadeOut(fadeOutDuration, EnterGameplay);
         }
         else
         {
@@ -118,9 +140,11 @@ public class MainMenuUI : MonoBehaviour
             SetMenuButtonsInteractable(true);
             transitioning = false;
 
-            if (screenFader != null)
+            ScreenFader failureFader = ResolveScreenFader();
+
+            if (failureFader != null)
             {
-                screenFader.FadeIn(menuFadeInDuration);
+                failureFader.FadeIn(menuFadeInDuration);
             }
 
             return;
@@ -129,9 +153,11 @@ public class MainMenuUI : MonoBehaviour
         SetCursorForGameplay();
         SceneManager.LoadScene(gameplaySceneName);
 
-        if (screenFader != null)
+        ScreenFader gameplayFader = ResolveScreenFader();
+
+        if (gameplayFader != null)
         {
-            screenFader.FadeIn(gameplayFadeInDuration);
+            gameplayFader.FadeIn(gameplayFadeInDuration);
         }
     }
 
@@ -145,6 +171,8 @@ public class MainMenuUI : MonoBehaviour
 
     private void OnExitClicked()
     {
+        // Leaving from the main menu discards the saved gameplay session progress.
+        GameSessionProgress.Clear();
         SetCursorForMenu();
         Application.Quit();
 

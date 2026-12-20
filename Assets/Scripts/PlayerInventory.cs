@@ -17,11 +17,65 @@ public class PlayerInventory : MonoBehaviour
     public bool HasUsedKey { get; private set; }
     public bool PasswordCorrect { get; private set; }
 
+    private void Start()
+    {
+        RestoreSavedProgress();
+    }
+
+    private void RestoreSavedProgress()
+    {
+        if (!GameSessionProgress.HasProgress)
+        {
+            return;
+        }
+
+        HasUsedKey = GameSessionProgress.HasUsedKey;
+        PasswordCorrect = GameSessionProgress.PasswordCorrect;
+
+        KeyInteraction keyInteraction = FindFirstObjectByType<KeyInteraction>();
+
+        if (HasUsedKey)
+        {
+            HasKey = false;
+            heldKey = null;
+
+            if (keyInteraction != null)
+            {
+                Destroy(keyInteraction.gameObject);
+            }
+
+            return;
+        }
+
+        HasKey = GameSessionProgress.HasKey;
+
+        if (HasKey && keyInteraction != null)
+        {
+            AttachHeldKey(keyInteraction.transform);
+        }
+    }
+
     public bool PickUpKey(Transform key)
     {
         if (HasKey || HasUsedKey)
             return false;
 
+        AttachHeldKey(key);
+
+        HasKey = true;
+
+        if (keyPickUpClip != null)
+        {
+            AudioSource.PlayClipAtPoint(keyPickUpClip, transform.position, keyPickUpVolume);
+        }
+
+        ScreenMessageUI.Show("Key Picked Up!");
+
+        return true;
+    }
+
+    private void AttachHeldKey(Transform key)
+    {
         heldKey = key;
 
         key.SetParent(handSocket, false);
@@ -44,17 +98,6 @@ public class PlayerInventory : MonoBehaviour
             rb.isKinematic = true;
             rb.useGravity = false;
         }
-
-        HasKey = true;
-
-        if (keyPickUpClip != null)
-        {
-            AudioSource.PlayClipAtPoint(keyPickUpClip, transform.position, keyPickUpVolume);
-        }
-
-        ScreenMessageUI.Show("Key Picked Up!");
-
-        return true;
     }
 
     public void UseKey()

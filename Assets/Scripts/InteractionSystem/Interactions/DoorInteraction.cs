@@ -9,10 +9,18 @@ public class Door : MonoBehaviour, IInteractable
     Quaternion closedRotation;
     Quaternion opendRotation;
 
+    public bool IsOpen { get { return isOpen; } }
+
     void Start()
     {
         closedRotation = transform.localRotation;
         opendRotation = closedRotation * Quaternion.Euler(0, openAngle, 0);
+
+        if (GameSessionProgress.HasProgress && GameSessionProgress.DoorOpen)
+        {
+            isOpen = true;
+            transform.localRotation = opendRotation;
+        }
     }
 
     void Update()
@@ -68,4 +76,4 @@ public class Door : MonoBehaviour, IInteractable
 
         ScreenMessageUI.Show("Pintu berhasil dibuka!");
     }
-}   
+}
